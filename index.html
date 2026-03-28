@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modernizing Legacy JavaScript Web Resources with TypeScript</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="d-flex" style="min-height: 100vh;">
+
+        <nav class=" d-flex flex-column p-3 bg-dark" id="sidebar">
+            <a class="navbar-brand text-white mb-4 fw-bold" href="#">TypeScript Web Resource Modernization</a>
+            <a class="nav-link text-white" href="#intro">Introduction</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#module1">Module 1: Why Migrate to TypeScript?</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#module2">Module 2: Is Your Code a Good Candidate?</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#module3">Module 3: Setting Up Your Environment</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#module4">Module 4: Converting Your JavaScript</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#module5">Module 5: Compiling and Deployment</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#wrapup">Wrapping Up</a>
+            <hr class="border-secondary my-2">
+            <a class="nav-link text-white" href="#references">References</a>
+        </nav>
+
+        <main class="flex-grow-1 p-4">
+            <section id="intro" class="mb-5">
+                <h2 class="mb-4">Introduction</h2>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Intended Audience</h4>
+                        <p>This Reusable Learning Object (RLO) is intended as a guide for translating JavaScript
+                            web resources into TypeScript. The target audience is a beginner/intermediate CRM
+                            developer who is familiar with the use of custom JavaScript web resources when interacting with
+                            Microsoft Dynamics. These concepts may be transferred to other CRM platforms that utilize
+                            JavaScript; however, the focus will be on users of the Dynamics 365 environment.</p>
+                        <div class="alert alert-warning mt-3">
+                            <strong>Before you begin:</strong> To follow along with this RLO, please ensure you have VS
+                            Code or another code editor installed. VS Code is recommended and available for free at <a
+                                href="https://code.visualstudio.com" target="_blank">code.visualstudio.com</a>.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Learning Objectives</h4>
+                        <p>The learning objectives of this RLO are threefold:</p>
+                        <ul>
+                            <li>Identify appropriate JavaScript for modernization (Module 2)</li>
+                            <li>Apply the steps to convert legacy JavaScript to TypeScript (Modules 3 & 4)</li>
+                            <li>Generate a compiled file ready for deployment (Module 5)</li>
+                        </ul>
+                        <p>By the end of this RLO the user should be comfortable in taking these concepts and applying
+                            them to their own CRM environments.</p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">What is a JavaScript Web Resource?</h4>
+                        <p>A JavaScript Web Resource is a code file that provides additional custom functions to a CRM page
+                            (Microsoft, n.d.-a).
+                            These functions can range from simpler tasks like conditional changes to a form, to more
+                            complex interactions with the Dataverse backend and calling Power Automate flows.</p>
+                        <p>This function is used to hide the home telephone field when a checkbox is clicked that says
+                            "No Home Phone". This is a real-world example — by 2021, over half of Canadian households
+                            had a cellphone but no landline (Statistics Canada, 2023). We will call this JavaScript Web Resource
+                            <code>contactForm.js</code>:
+                        </p>
+
+                        <div class="alert alert-success">
+                            <strong>Follow along:</strong> Copy the code below into a new file in VS Code and save it as
+                            <code>contactForm.js</code>. We will be using this file throughout the RLO.
+                        </div>
+                        <pre><code class="language-javascript">function hideHomePhoneIfRestricted(executionContext) {
+    var formContext = executionContext.getFormContext();
+    var noHomeNumber = formContext.getAttribute("nohomenumber").getValue();
+
+    if (noHomeNumber) {
+        formContext.getControl("telephone3").setVisible(false);
+    } else {
+        formContext.getControl("telephone3").setVisible(true);
+    }
+}</code></pre>
+
+                        <p>A bit about this code:</p>
+                        <ul>
+                            <li>The function <code>hideHomePhoneIfRestricted</code> would be registered as an
+                                <code>OnChange</code> event handler on the <code>nohomenumber</code> field in the form
+                                editor
+                            </li>
+                            <li>The control <code>telephone3</code> is the default Dynamics field for Home Phone</li>
+                            <li>The function grabs the attribute of <code>nohomenumber</code> and changes the visibility
+                                property of <code>telephone3</code> based on the Boolean value</li>
+                        </ul>
+                        <p>We will be using this code snippet throughout the RLO to demonstrate translating it to
+                            TypeScript.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="module1" class="mb-5">
+                <h2>Module 1: Why Migrate to TypeScript?</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">What is TypeScript?</h4>
+                        <p>TypeScript is a language developed by Microsoft that addresses a few key pain points of
+                            legacy JavaScript (TypeScript, n.d.-a). Note that TypeScript must be compiled into JavaScript before being deployed
+                            as
+                            it
+                            is not a replacement language, but rather a superset of existing JavaScript. This module will cover
+                            these pain points and how TypeScript addresses those. In addition to this, specific to Microsoft
+                            Dynamics, a previously common function of <code>Xrm.Page</code> has been deprecated and we
+                            will
+                            cover why/how
+                            TypeScript reduces that hurdle.</p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Pain Points of Legacy JavaScript</h4>
+                        <p><B>Type Safety:</B> JavaScript does not consistently check when types have been assigned, an example
+                            of
+                            this
+                            would be a number being passed as a string. In Dynamics passing the wrong type of a value
+                            could
+                            fail silently at runtime.</p>
+
+                        <p><B>Errors at Runtime:</B> JavaScript web resources will often only fail at runtime, causing
+                            unpredictability and instability.</p>
+                        <p><B>IntelliSense and Editor Support: </B>JavaScript has loose integration with most editors and
+                            especially
+                            when using Xrm objects, editors like VS Code can’t tell you what methods are available.</p>
+                        <p><B>Difficulty in Maintenance/Refactor-ability: </B>JavaScript doesn't track everywhere that a field
+                            name
+                            or function signature alteration affects the code.</p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Typescript Solutions</h4>
+                        <p><B>Static Typing: </B> TS requires explicit declaration of the type a variable or parameter
+                            should be. This means that if typing doesn’t match, TS will flag it prior to runtime. </p>
+
+                        <p><B>Compile-Time Verification: </B>TS will run a check across the code before producing the
+                            output
+                            JavaScript. Mismatched types/names/declarations will be apparent prior to runtime.</p>
+                        <p><B>IntelliSense Support: </B>This requires <code>@types/xrm</code> to be installed, however
+                            doing so allows
+                            TS to understand Xrm API. This provides useful functionality such as autocomplete method
+                            names,
+                            showing parameter types, and warnings when calling deprecated methods such as Xrm.Page. </p>
+                        <p><B>Smart Refactoring: </B>When changing a function signature or field name TS will scan the
+                            code
+                            before compilation and identify everywhere the change broke the code</p>
+
+                        <div class="alert alert-warning mt-3">
+                            <strong>Additional Reading</strong> For additional reading please see the TypeScript
+                            handbook
+                            at:<a href="https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html"
+                                target="_blank">typescriptlang.org</a>.
+                        </div>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Deprecated API Issue</h4>
+                        <p>A previously common function, <code>Xrm.Page</code>, has been deprecated as of Dynamics
+                            365
+                            v9
+                            (Microsoft,
+                            n.d.-c). This used to be the most effective way to interact with forms via web resources
+                            therefore it is often left in legacy code or mistakenly used today. Dynamics now
+                            requires
+                            passing <code>formContext</code> through <code>executionContext.getFormContext()</code>.
+                        </p>
+                        <p>As the Xrm.Page function was deprecated in 2017, there are many solutions online written
+                            prior to
+                            the deprecation that still recommend using it. It is possible to have a Dynamics
+                            environment
+                            that has not migrated to the Unified Interface and therefore the deprecated function may
+                            still
+                            work for the time being but will prevent/hinder upgrades in the future (Microsoft,
+                            n.d.-c).
+                            When
+                            <code>@types/xrm</code> is installed, any use of the deprecated <code>Xrm.Page</code>
+                            will
+                            be
+                            visually flagged in VS Code
+                            with a strikethrough, guiding developers toward the modern <code>formContext</code>
+                            pattern.
+                        </p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Knowledge Check: Module 1</h4>
+                        <p><strong>Question 1 of 2:</strong> What is TypeScript?</p>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(1, 'A')">A) A superset of
+                                the
+                                JavaScript language that adds static typing to variable and parameter
+                                declarations</button>
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(1, 'B')">B) An
+                                independently
+                                developed language created to replace JavaScript in Dynamics environments</button>
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(1, 'C')">C) A
+                                ready-to-deploy
+                                language that does not need to be compiled before being directly uploaded to
+                                Dynamics</button>
+                        </div>
+                        <div id="result1" class="mt-3"></div>
+                        <p class="mt-4"><strong>Question 2 of 2:</strong> What is a benefit of using TypeScript over
+                            JavaScript in a Dynamics 365 environment?</p>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(2, 'A')">A) TypeScript
+                                files ignore the need for compilation and can be directly uploaded to
+                                Dynamics</button>
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(2, 'B')">B) TypeScript
+                                provides real-time error detection for mismatched types and deprecated API usage
+                                before runtime</button>
+                            <button class="btn btn-outline-primary" onclick="checkAnswer(2, 'C')">C) TypeScript
+                                integration with Dynamics allows for the removal of event handlers in the form
+                                editor thanks to the usage of formContext</button>
+                        </div>
+                        <div id="result2" class="mt-3"></div>
+                    </div>
+                </div>
+
+
+            </section>
+
+            <section id="module2" class="mb-5">
+                <h2>Module 2: Is Your Code a Good Candidate?</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Potential Candidacy</h4>
+                        <p>Not every Web Resource is going to be a good candidate for conversion. Dynamics environments
+                            are situational and vary on complexity, meaning it ultimately comes down to the developer’s
+                            judgement, but it is important to make these decisions with some base criteria in mind. </p>
+
+
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Criteria</h4>
+                        <p>Here are key points to examine when reviewing a file for TS conversion:
+                        <ul>
+                            <li>The file has a single and explicit purpose.</li>
+                            <li>The file is a manageable size – focused content and under 200 lines is recommended but
+                                not a hard rule.</li>
+                            <li>The file is actively maintained/modified.</li>
+                            <li>The file does not have a separate owner which prevents testing changes safely.</li>
+                            <li>The file is already using <code>formContext</code> (or <code>Xrm.Page</code> can be
+                                easily updated alongside conversion).</li>
+                        </ul>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Warning Signs</h4>
+                        <p>It is important to recognize warning signs when approaching a file for conversion.</p>
+
+                        <p>Warning Signs include:</p>
+                        <ul>
+                            <li>Large monolithic files (1000+ lines) that contain multiple, unrelated functions.
+                                <ul>
+                                    <li>Consider breaking these down into individual functions first.</li>
+                                </ul>
+                            </li>
+                            <li>Heavy <code>Xrm.Page</code> usage.
+                                <ul>
+                                    <li>It may be best to go through and update deprecated functions as a first step.
+                                    </li>
+                                    <li>It is possible in these scenarios it would be better to start from scratch.</li>
+                                </ul>
+                            </li>
+                            <li>Files that don’t require regular maintenance and are in functioning order.
+                                <ul>
+                                    <li>It’s not always worth the risk to fix something that isn’t broken in the first
+                                        place.</li>
+                                </ul>
+                            </li>
+                            <li>Files with no clear ownership or test environment.
+                                <ul>
+                                    <li>Testing and verification are important in any work changes.</li>
+                                </ul>
+                            </li>
+                            <li>Files that call external dependencies that are not available as type definitions
+                                <ul>
+                                    <li>Although there are possible workarounds for this, TypeScript is built to
+                                        simplify types and typically this will overcomplicate the ending web resource.
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                        </p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Knowledge Check: Module 2</h4>
+                        <p><b>Situation:</b></p>
+                        <p>You have recently started a job as a Dynamics CRM developer for a mid size company. You are
+                            the sole developer and have inherited their previously developed model-driven application.
+                            The applications web resources are all written in JavaScript. There are 3 you are
+                            considering converting into TypeScript. Decide whether "Yes, you should convert to TypeScript" or "No, you should not convert to TypeScript" for each scenario.</p>
+
+                        <div class="mt-4">
+                            <button class="btn btn-outline-primary w-100 text-start mb-3"
+                                onclick="toggleScenarioAnswer(1)">
+                                <strong>Scenario 1:</strong> You have a 75-line Web Resource that handles field
+                                visibility on a form. It uses <code>formContext</code> and from previous requests you
+                                know it is modified regularly.
+                            </button>
+                            <div id="scenarioAnswer1" class="hidden-answer mb-4" style="display: none;">
+                                <div class="alert alert-success">
+                                    <strong>Yes,</strong> this is a perfect candidate as it uses modern API and is
+                                    actively maintained.
+                                </div>
+                            </div>
+
+                            <button class="btn btn-outline-primary w-100 text-start mb-3"
+                                onclick="toggleScenarioAnswer(2)">
+                                <strong>Scenario 2:</strong> You have a 150 line Web Resource that uses
+                                <code>formContext</code> to call out to an external API to pull in variables of
+                                undeclared typing to alter fields visibility on the forms. From previous requests this
+                                has not been modified since implementation.
+                            </button>
+                            <div id="scenarioAnswer2" class="hidden-answer mb-4" style="display: none;">
+                                <div class="alert alert-danger">
+                                    <strong>No,</strong> for a couple reasons. Pulling in undeclared typing could cause
+                                    problems when switching to TypeScript as well as since this is functioning and not
+                                    maintained frequently, it would not necessarily benefit from conversion.
+                                </div>
+                            </div>
+
+                            <button class="btn btn-outline-primary w-100 text-start mb-3"
+                                onclick="toggleScenarioAnswer(3)">
+                                <strong>Scenario 3:</strong> You have a 400-line web resource that focuses on a series
+                                of conditional dropdown menus on your form. The web resource currently uses
+                                <code>Xrm.Page</code> but is frequently requested to be updated or altered.
+                            </button>
+                            <div id="scenarioAnswer3" class="hidden-answer mb-4" style="display: none;">
+                                <div class="alert alert-warning">
+                                    <strong>Both options are viable</strong> for this web resource, and it would be up
+                                    to you as the developer to use your discretion. The extra work to convert all the
+                                    <code>Xrm.Page</code> calls to <code>formContext</code> would likely be a benefit in
+                                    the long run and it may also benefit you to reduce the code into separate smaller
+                                    resources that handle each drop down individually.
+                                </div>
+                            </div>
+                        </div>
+                        <p>Ultimately there is no one size fits all answer but keeping the outlines mentioned in this
+                            section in mind will help when assessing files for conversion.</p>
+
+                    </div>
+                </div>
+            </section>
+
+            <section id="module3" class="mb-5">
+                <h2>Module 3: Setting Up Your Environment</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Overview of your Environment</h4>
+                        <p>As mentioned in the introduction you will need a code editor. This RLO will walk through the
+                            steps based on the assumption you have installed VS Code which is once again available for
+                            free at code.visualstudio.com. By the end of this module your environment should contain
+                            Node.js (Node.js, n.d.), the TypeScript compiler, <code>@types/xrm</code>(DefinitelyTyped,
+                            n.d.) , as well as a configured
+                            <code>tsconfig.json</code> (TypeScript, n.d.-b) file that will compile your JavaScript.
+                        </p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Initial Setup</h4>
+                        <p><strong>Step 1 – Node.js:</strong></p>
+                        <p>The first step will be to install Node.js which can be found at
+                            <a href="https://nodejs.org/en/download" target="_blank">https://nodejs.org/en/download</a>.
+                        </p>
+                        <p>There are two options to do so:</p>
+
+                        <p>[Console] Depending on your operating system and preference you can use the pictured
+                            drop-down selections on the Node.js download site to select the code to run if you are using
+                            console commands.</p>
+
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 1.png" alt="Console code for downloading nodejs"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>[GUI Recommended] Slightly farther down is a prebuilt installer that can run on most
+                            operating systems which is a simpler tool for ease of use. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 2.png" alt="GUI installer for downloading nodejs"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>When installing, the default selections will work fine for this project. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 3.png" alt="default selections during installation"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <div class="alert alert-warning mt-3">
+                            <strong>NOTE:</strong> When installing you will likely be prompted to install “Chocolatey”
+                            as well as Python and the Visual Studio Build tools. Please ensure you have the recommended
+                            space on your hard drive and complete this installation as it will be necessary to ensure
+                            Node.js runs correctly.
+                        </div>
+                        <p>You can verify that Node.js installed by opening the terminal in VS Code and running the
+                            command <code>node --version</code>.</p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 4.png" alt="Verification of Node.js installation"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p><strong>Step 2 – TypeScript Compiler:</strong></p>
+                        <p>This is a much more straightforward step. With Node.js installed and verified all we need to
+                            do it run a command to pull in the TypeScript compiler. When installed, this will allow
+                            global access to the <code>tsc</code> command from any directory.</p>
+                        <p>Run the command <code>npm install -g typescript</code> in your PowerShell terminal in VS
+                            Code. It will add one package and let you know whether there are any minor updates to
+                            install. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 5.png" alt="Installation of TypeScript compiler"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>[Optional] install the minor updates with the given command.</p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 6.png" alt="Update of TypeScript compiler" class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>To verify the installation worked run the command <code>tsc --version</code>.</p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 7.png" alt="Verification of TypeScript compiler"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p><strong>Step 3 – @types/xrm:</strong></p>
+                        <p>This is what provides the TypeScript compiler with the specific types for the Dynamics Xrm
+                            API. This provides some of the key benefits mentioned previously – highlighting deprecated
+                            Xrm Methods, as well as autocompleting Xrm objects and properties.</p>
+                        <p>Using the command <code>npm install --save-dev @types/xrm</code> you must install these type
+                            definitions per project. This is an important note to remember when converting multiple
+                            files. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 8.png" alt="Installation of @types/xrm" class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>Pay attention to the tag <code> --save-dev</code> as that will ensure it is a development
+                            dependency only; therefore, it will not affect your output when it is compiled back into
+                            JavaScript. </p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Configuration</h4>
+                        <p>The environment is almost ready to be used to convert JavaScript to TypeScript, but the
+                            TypeScript compiler needs to be told how to behave properly first. There are specific
+                            settings that need to be addressed for the compiler to work properly with MS Dynamics.
+                        </p>
+                        <p>The first step is to create a file in your project folder called <code>tsconfig.json</code>.
+                        </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 9.png" alt="Creation of tsconfig.json" class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>Ensure after you create it you select “Save As” and choose JSON as the file type.</p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 3 Pic 10.png" alt="Saving of tsconfig.json" class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>Then copy the following code into the file and save it again
+                        <pre><code class="language-json">{
+    "compilerOptions": {
+        "target": "ES5",
+        "module": "none",
+        "strict": true,
+        "outFile": "./output/contactForm.js",
+        "lib": ["ES5", "DOM"],
+        "types": ["xrm"],
+        "ignoreDeprecations": "6.0"
+    }
+}
+</code></pre>
+                        </p>
+                        <p>Each of these settings has a specific purpose (TypeScript, n.d.-b): </p>
+                        <ul>
+                            <li><code>"target": "ES5"</code> tells the compiler to use ES5 JavaScript. This is
+                                especially important for on-premise environments as it has the highest compatibility
+                                with Dynamics as most Browsers. </li>
+                            <li><code>"module": "none"</code> will tell TypeScript not to use any module system when
+                                compiling. This is incredibly important as Dynamics web resources run in global browser
+                                scope; therefore, they break if module syntax like <code>require()</code> or
+                                <code>import</code> is used.
+                            </li>
+                            <li><code>”strict”: true</code> will enable strict type checking rules. This activates the
+                                main benefit of TypeScript – the type verification. </li>
+                            <li><code>”outFile”</code> will compile everything into a single output file. This can allow
+                                for multiple web resources to be managed in a single file and can help clean up file
+                                heavy forms. The path is based on our previously written example
+                                <code>contactForm.js</code> but should always be updated to reflect the active project.
+                            </li>
+                            <li><code>"lib": ["ES5", "DOM"]</code> will tell the TypeScript compiler to include the
+                                built-in type definitions, <code>DOM</code> being browser types, and <code>ES5</code>
+                                being types to match our target JavaScript. </li>
+                            <li><code>"types": ["xrm"]</code> will specifically tell the TypeScript compiler to use
+                                <code>@types/xrm</code>.
+                            </li>
+                            <li><code>"ignoreDeprecations": "6.0"</code> is only necessary depending on your TypeScript
+                                version. Many of the above settings are being deprecated in the future but are still
+                                currently necessary when compiling a Dynamics web resource.</li>
+                        </ul>
+
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Knowledge Check: Module 3</h4>
+                        <p><strong>Question:</strong> When setting up tsconfig.json, which setting is absolutely
+                            necessary and why?</p>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" onclick="checkModule3Answer('A')">A)
+                                <code>"target": "ES5"</code> because Dynamics only supports ES5 JavaScript</button>
+                            <button class="btn btn-outline-primary" onclick="checkModule3Answer('B')">B)
+                                <code>"module": "none"</code> because Dynamics does not support module syntax</button>
+                            <button class="btn btn-outline-primary" onclick="checkModule3Answer('C')">C)
+                                <code>"strict": true</code> because TypeScript will only compile if strict typing rules
+                                are enabled</button>
+                            <button class="btn btn-outline-primary" onclick="checkModule3Answer('D')">D)
+                                <code>"outFile"</code> because TypeScript will only compile into a single output
+                                file</button>
+                        </div>
+                        <div id="resultModule3" class="mt-3"></div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="module4" class="mb-5">
+                <h2>Module 4: Converting Your JavaScript</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Starting Conversion</h4>
+                        <p>As a process conversion is typically as complex as the file chosen. Since the example we have
+                            is a small web resource with a single function, conversion will be straightforward.
+                        </p>
+                        <p>Take the initial <code>contactForm.js</code> (or any other acceptable JavaScript web
+                            resource) and move it into your project. Once you’ve done that, try renaming it to
+                            <code>contactForm.ts</code>
+                        </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 4 Pic 1.png" alt="contactForm as JavaScript in VS Code"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>In the TypeScript file VS Code has already identified an issue and offers a quick fix.</p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 4 Pic 2.png" alt="contactForm as TypeScript in VS Code"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>What it is highlighting here as an error is the first, and most impactful, change during
+                            conversion: establishing typing. Without a type, TypeScript doesn't know what object is
+                            being passed. Using<code> @types/xrm</code> we can change the JavaScript:</p>
+                        <p><code>function hideHomePhoneIfRestricted(executionContext) {</code></p>
+                        <p>to the TypeScript appropriate function:</p>
+                        <p><code>function hideHomePhoneIfRestricted(executionContext: Xrm.Events.EventContext) { </code>
+                        </p>
+                        <p>Immediately TypeScript now knows everything about <code>executionContext</code> what methods
+                            it has, what they return, and what's deprecated.</p>
+                        <p>TypeScript encourages modern JavaScript patterns so we will need add some code:
+                            The function is not used to return a value so we need to add a Return Type
+                            <code>: void</code>
+                        </p>
+                        <pre><code class="language-typescript">function hideHomePhoneIfRestricted(executionContext: Xrm.Events.EventContext): void {</code></pre>
+                        <p>Next we will look at the variables. We will need to switch these from <code>var</code> to
+                            <code>const</code>. This is best practice for values that don’t change.
+                        </p>
+                        <pre><code class="language-typescript">const formContext: Xrm.FormContext = executionContext.getFormContext();
+const noHomeNumber = formContext.getAttribute<Xrm.Attributes.BooleanAttribute>("nohomenumber");</code></pre>
+                        <p>Notice any other differences in the above code? We have changed the formContext to declare
+                            its typing as well as added <code><Xrm.Attributes.BooleanAttribute></code> to ensure that
+                            <code>”nohomenumber”</code> is declared as a Boolean type.
+                        </p>
+                        <p>Finally we re-work the if-statement :</p>
+                        <pre><code class="language-typescript">if (noHomeNumber) {
+    const isChecked: boolean | null = noHomeNumber.getValue();
+    if (isChecked !== null) {
+        const phoneControl = formContext.getControl<Xrm.Controls.StandardControl>("telephone3");
+        if (phoneControl) {
+            phoneControl.setVisible(!isChecked);
+        }
+    }
+}</code></pre>
+                        <p>What we’ve done here is add a Null check by calling <code>.getValue()</code> directly. This
+                            will return null if the field does not exist on the form, a scenario that would have caused
+                            a runtime error in JavaScript. We then added the specific
+                            <code><Xrm.Controls.StandardControl></code> type. Occasionally TypeScript requires this
+                            level of specificity as for some functions we could use the
+                            <code>Xrm.Controls.Control</code> type however this does not include the
+                            <code>setVisible</code> method. This is something VS Code would bring to your attention via
+                            an error message. This also allows us to use cleaner logic by writing
+                            <code>setVisible(!isChecked)</code> as opposed to having a line for both true and false.
+                        </p>
+                        <p>Our final TypeScript will look like this: </p>
+                        <pre><code class="language-typescript">function hideHomePhoneIfRestricted(executionContext: Xrm.Events.EventContext): void {
+    const formContext: Xrm.FormContext = executionContext.getFormContext();
+    const noHomeNumber = formContext.getAttribute<Xrm.Attributes.BooleanAttribute>("nohomenumber");
+
+    if (noHomeNumber) {
+        const isChecked: boolean | null = noHomeNumber.getValue();
+        if (isChecked !== null) {
+            const phoneControl = formContext.getControl<Xrm.Controls.StandardControl>("telephone3");
+            if (phoneControl) {
+                phoneControl.setVisible(!isChecked);
+            }
+        }
+    }
+}</code></pre>
+                        <p>Compared to our initial JavaScript:</p>
+                        <pre><code class="language-javascript">function hideHomePhoneIfRestricted(executionContext) {
+    var formContext = executionContext.getFormContext();
+    var noHomeNumber = formContext.getAttribute("nohomenumber").getValue();
+
+    if (noHomeNumber) {
+        formContext.getControl("telephone3").setVisible(false);
+    } else {
+        formContext.getControl("telephone3").setVisible(true);
+    }
+}</code></pre>
+                        <p>The TypeScript version appears more complex than the original JavaScript and to a degree, it
+                            is. These additions serve a purpose that makes the code easier to maintain over long terms
+                            which is why it is important to decide whether a file is worth converting or not. Although
+                            some pieces, like the null check on <code>getAttribute</code> may feel like extra work now,
+                            it prevents a silent runtime crash if the field is removed or this code was applied to
+                            different form.</p>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Knowledge Check: Module 4</h4>
+                        <p><strong>Question:</strong> What do you think is wrong with this code? (Hint: feel free to
+                            paste it in a TypeScript file in VS Code, we have these resources at our fingertips for a
+                            reason)</p>
+<pre><code class="language-typescript">function hideHomePhoneIfRestricted(executionContext) { 
+    const formContext = executionContext.getFormContext(); 
+    const noHomeNumber = formContext.getAttribute("nohomenumber").getValue(); 
+
+    if (noHomeNumber) { 
+        formContext.getControl("telephone3").setVisible(false);
+    }
+}</code></pre>
+                        <div class="mt-3">
+                            <button class="btn btn-outline-primary" onclick="toggleModule4Answer()">Answer</button>
+                        </div>
+                        <div id="module4Answer" class="mt-3" style="display: none;">
+                            <div class="alert alert-success">
+                                <strong>The execution context is missing its type annotation:</strong>
+                                <code>Xrm.Events.EventContext</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="module5" class="mb-5">
+                <h2>Module 5: Compiling and Deployment</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Compile</h4>
+                        <p>Once all the updates have been made to the code it is time to compile. Compiling involves
+                            running the <code>tsc</code> command in the terminal. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 5 Pic 1.png" alt="Compiling TypeScript in VS Code" class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>If everything works, you’ll see no return. This means the file has been generated in the
+                            specified output folder from <code>tsconfig.json</code>. Running <code>tsc</code> will
+                            generate the output folder if it does not already exist.</p>
+                        <p>In the event of an error the console will describe the problem for you. For example, if we
+                            hadn’t addressed the potential null type of the Boolean <code>const isChecked</code> we
+                            would get the following error: </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 5 Pic 2.png" alt="TypeScript compilation error in VS Code"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>We would then have to go back to our original TypeScript file, fix the error and run the
+                            compile again. </p>
+                        <p>After compiling we can now look at our new JavaScript:</p>
+                        <pre><code class="language-javascript">"use strict";
+function hideHomePhoneIfRestricted(executionContext) {
+    var formContext = executionContext.getFormContext();
+    var noHomeNumber = formContext.getAttribute("nohomenumber");
+    if (noHomeNumber) {
+        var isChecked = noHomeNumber.getValue();
+        if (isChecked !== null) {
+            var phoneControl = formContext.getControl("telephone3");
+            if (phoneControl) {
+                phoneControl.setVisible(!isChecked);
+            }
+        }
+    }
+}</code></pre>
+                        <p>Compared to the TypeScript we can see that the type definitions have not been included, and
+                            all <code>const</code> has been replaced with <code>var</code>. This file is now ready for
+                            upload into Dynamics.</p>
+
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Deployment</h4>
+                        <p>To safely deploy your new web resource (or update a converted resource) it is best to put it
+                            inside a solution. You can either use a pre-existing solution or create a new one. </p>
+                        <p>After accessing your Power Apps back end (<a href="https://make.powerapps.com"
+                                target="_blank">make.powerapps.com</a>), ensure you are in the correct environment and
+                            then navigate to the solutions tab. On the solutions page add a new web resource. </p>
+                        <div class="alert alert-warning mt-3">
+                            <strong>NOTE:</strong> If you are updating an existing web resource you can add by choosing
+                            “Add existing web resource” instead.
+                        </div>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 5 Pic 3.png" alt="Adding a new web resource in Power Apps"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>Choose your file and upload it. Ensure the file type matches the uploaded type, in this case
+                            JavaScript. The default name and display name will be the same as the file name, feel free
+                            to change it to match your environments naming convention. </p>
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 5 Pic 4.png" alt="Uploading a web resource in Power Apps pt 1"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+                        <p>Finally, after you have saved ensure, you publish all customizations to have access to the
+                            web resource on your form. You should then proceed to test the web resource on a form in a
+                            sandbox environment. After successful testing, you can deploy the web resource to your
+                            production environment via the same solution you uploaded the web resource into.</p>
+
+                        <div class="mt-3 mb-3">
+                            <img src="Images/Module 5 Pic 5.png" alt="Uploading a web resource in Power Apps pt 2"
+                                class="img-fluid"
+                                style="max-width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 4px;">
+                        </div>
+
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Knowledge Check: Module 5</h4>
+                        <p><strong>Question:</strong> Identify which step has an error in it when deploying your new web
+                            resource.</p>
+                        <ol>
+                            <li>Login to your Power Apps editor and access the correct environment</li>
+                            <li>Navigate to the solutions tab and either create a new solution or edit a preexisting one
+                            </li>
+                            <li>Click either the new or add existing drop down and select web resource</li>
+                            <li>Select choose file and upload your .ts file</li>
+                            <li>Ensure all information is accurate and save your web resource</li>
+                            <li>Publish all customizations</li>
+                        </ol>
+
+                        <div class="mt-3">
+                            <button class="btn btn-outline-primary" onclick="toggleModule5Answer()">Answer</button>
+                        </div>
+                        <div id="module5Answer" class="mt-3" style="display: none;">
+                            <div class="alert alert-success">
+                                <strong>Number 4:</strong> The file should be uploaded as a .js file, not a .ts file
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="wrapup" class="mb-5">
+                <h2>Wrapping Up</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title">Congratulations!</h4>
+                        <p>You should now feel confident in moving forward with updating your web resources from
+                            JavaScript to TypeScript. Looking back at our learning objectives you should now feel
+                            comfortable with the following:</p>
+                        <ul>
+                            <li>Identifying appropriate JavaScript for modernization (Module 2)</li>
+                            <li>Applying the steps to convert legacy JavaScript to TypeScript (Module 3 & 4)</li>
+                            <li>Generating a compiled file ready for deployment (Module 5)</li>
+                        </ul>
+                        <p>TypeScript updating might be work on the front-end but in the long term provides sustainable
+                            code that is easier to maintain and read. </p>
+                    </div>
+                </div>
+            </section>
+            <section id="references" class="mb-5">
+                <h2>References</h2>
+                <div class="card">
+                    <div class="card-body">
+                        <p>DefinitelyTyped. (n.d.). <em>@types/xrm</em>. GitHub. Retrieved March 26, 2026, from <a
+                                href="https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xrm"
+                                target="_blank">https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xrm</a>
+                        </p>
+
+                        <p>Microsoft. (n.d.-a). <em>Web resources (model-driven apps)</em>. Microsoft Learn. Retrieved
+                            March 25, 2026, from <a
+                                href="https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resources"
+                                target="_blank">https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/web-resources</a>
+                        </p>
+
+                        <p>Microsoft. (n.d.-b). <em>Create or edit model-driven app web resources</em>. Microsoft Learn.
+                            Retrieved March 25, 2026, from <a
+                                href="https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/create-edit-web-resources"
+                                target="_blank">https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/create-edit-web-resources</a>
+                        </p>
+                        <p>Microsoft. (n.d.-c). <em>Client API form context in model-driven apps</em>. Microsoft Learn.
+                            Retrieved March 26, 2026, from <a
+                                href="https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/clientapi/clientapi-form-context"
+                                target="_blank">https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/clientapi/clientapi-form-context</a>
+                        </p>
+                        <p>Node.js. (n.d.). <em>Node.js</em>. Retrieved March 26, 2026, from <a
+                                href="https://nodejs.org/en/download" target="_blank">https://nodejs.org/en/download</a>
+                        </p>
+
+                        <p>Statistics Canada. (2023, December 20). <em>Landline use decreases amid growing cellphone
+                                ownership</em>. StatsCAN Plus. <a
+                                href="https://www.statcan.gc.ca/o1/en/plus/5289-landline-use-decreases-amid-growing-cellphone-ownership"
+                                target="_blank">https://www.statcan.gc.ca/o1/en/plus/5289-landline-use-decreases-amid-growing-cellphone-ownership</a>
+                        </p>
+                        <p>TypeScript. (n.d.-a). <em>TypeScript for JavaScript programmers</em>. TypeScript Handbook.
+                            Retrieved March 26, 2026, from <a
+                                href="https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html"
+                                target="_blank">https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html</a>
+                        </p>
+                        <p>TypeScript. (n.d.-b). <em>TSConfig reference</em>. TypeScript Documentation. Retrieved March
+                            26, 2026, from <a href="https://www.typescriptlang.org/tsconfig"
+                                target="_blank">https://www.typescriptlang.org/tsconfig</a></p>
+
+                    </div>
+                </div>
+
+            </section>
+
+            <footer class="border-top text-muted" style="position: fixed; bottom: 0; left: 0; right: 0; background-color: #ffffff; padding: 1rem 1.5rem; z-index: 1000; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);">
+                <p class="small mb-0"><strong>Author:</strong> Spencer Cyr | <strong>Institution:</strong> Athabasca University | <strong>Course:</strong> COMP 601 | <strong>Instructor:</strong> Richard Huntrods</p>
+            </footer>
+        </main>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script>
+        function checkAnswer(question, answer) {
+            const correct = { 1: 'A', 2: 'B' };
+            const explanations = {
+                1: "Correct! TypeScript is a superset of JavaScript developed by Microsoft that adds static typing. It must be compiled to JavaScript before deployment.",
+                2: "Correct! TypeScript provides compile-time error detection for mismatched types and deprecated API usage such as Xrm.Page before the code ever runs in Dynamics."
+            };
+            const wrongMessages = {
+                1: "Not quite — TypeScript is not an independent language nor is it ready to deploy without compilation. It is a superset of JavaScript that must be compiled first.",
+                2: "Not quite — TypeScript still requires compilation before upload, and event handlers are still configured in the form editor regardless of language."
+            };
+
+            const resultDiv = document.getElementById('result' + question);
+
+            if (answer === correct[question]) {
+                resultDiv.innerHTML = '<div class="alert alert-success">' + explanations[question] + '</div>';
+            } else {
+                resultDiv.innerHTML = '<div class="alert alert-danger">' + wrongMessages[question] + '</div>';
+            }
+        }
+
+        function toggleScenarioAnswer(scenarioNumber) {
+            const answerDiv = document.getElementById('scenarioAnswer' + scenarioNumber);
+            if (answerDiv.style.display === 'none') {
+                answerDiv.style.display = 'block';
+            } else {
+                answerDiv.style.display = 'none';
+            }
+        }
+
+        function checkModule3Answer(answer) {
+            const resultDiv = document.getElementById('resultModule3');
+
+            if (answer === 'B') {
+                resultDiv.innerHTML = '<div class="alert alert-success"><strong>Correct!</strong> Because TypeScript can be used to compile JavaScript for other purposes than Dynamics, without <code>"module": "none"</code> the compiler may emit <code>require()</code> or <code>import</code> which will throw errors when the Web Resource runs in a Browser.</div>';
+            } else {
+                resultDiv.innerHTML = '<div class="alert alert-danger">Although useful, this is not critical. The correct answer is B.</div>';
+            }
+        }
+
+        function toggleModule4Answer() {
+            const answerDiv = document.getElementById('module4Answer');
+            if (answerDiv.style.display === 'none') {
+                answerDiv.style.display = 'block';
+            } else {
+                answerDiv.style.display = 'none';
+            }
+        }
+        function toggleModule5Answer() {
+            const answerDiv = document.getElementById('module5Answer');
+            if (answerDiv.style.display === 'none') {
+                answerDiv.style.display = 'block';
+            } else {
+                answerDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>
